@@ -17,6 +17,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class ReadingService {
 
+    /** Maximum number of readings retained per location; oldest are evicted first. */
+    static final int MAX_READINGS_PER_LOCATION = 20;
+
     private final Clock clock;
     private final ConcurrentMap<String, List<Reading>> readingsByLocation = new ConcurrentHashMap<>();
 
@@ -30,9 +33,14 @@ public class ReadingService {
                 request.temperature(),
                 request.humidity(),
                 clock.instant());
-        readingsByLocation
-                .computeIfAbsent(reading.locationName(), key -> new CopyOnWriteArrayList<>())
-                .add(reading);
+        List<Reading> readings = readingsByLocation
+                .computeIfAbsent(reading.locationName(), key -> new CopyOnWriteArrayList<>());
+        synchronized (readings) {
+            readings.add(reading);
+            while (readings.size() > MAX_READINGS_PER_LOCATION) {
+                readings.remove(0);
+            }
+        }
         log.info("Recorded reading from '{}': {}°C, {}% humidity",
                 reading.locationName(), reading.temperature(), reading.humidity());
         return reading;
