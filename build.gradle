@@ -35,3 +35,8 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+tasks.named('bootBuildImage') {
+	imageName = "demo.homehack.cc:5000/weather-service:${project.version}"
+	imagePlatform = "linux/amd64"
+}
